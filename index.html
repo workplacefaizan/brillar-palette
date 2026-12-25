@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build a brand palette from one colour and check text contrast against WCAG levels.">
+<title>Palette — Brillar Design</title>
+<style>
+:root{--ink:#171717;--muted:#77756f;--paper:#f7f6f2;--card:#fff;--line:#e8e6df;--accent:#b8f36b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.shell{max-width:1180px;margin:auto;padding:26px 20px 50px}header,footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}header b{color:var(--ink)}a{color:inherit}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;line-height:1.05;margin:32px 0 8px}
+.lead{color:var(--muted);margin:0 0 28px;max-width:620px}.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}label{display:block;font-size:12px;font-weight:650;margin:0 0 14px}
+input,select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+input[type=color]{height:44px;padding:4px}input[type=checkbox]{display:inline;width:auto;margin:0 6px 0 0}
+button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;padding:11px 16px;background:var(--ink);color:var(--accent)}
+.note{font-size:12px;color:var(--muted)}footer{margin-top:30px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+#swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}#swatches button{height:130px}h2{margin:0 0 8px}#msg{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><b>Brillar Palette</b><a href="https://brillardesign.com">brillardesign.com</a></header>
+<h1>Colour palettes people can read.</h1>
+<p class="lead">Build a brand palette from one colour and check text contrast against WCAG levels.</p>
+<main class="grid">
+<div class="card">
+<label>Brand colour<input id="base" type="color" value="#3b5bdb"></label>
+<label>Harmony<select id="mode"><option value="0,30,-30,180,0">Complement</option><option value="0,30,60,-30,-60">Analogous</option><option value="0,120,240,120,240">Triadic</option><option value="0,0,0,0,0">Monochrome</option></select></label>
+<label>Text colour<input id="fg" type="color" value="#171717"></label>
+<label>Background colour<input id="bg" type="color" value="#ffffff"></label>
+<button id="copy" type="button">Copy CSS variables</button><p class="note" id="msg" role="status"></p>
+</div>
+<div><section class="card"><div id="swatches"></div><p class="note">Click a colour to use it as text; Shift-click to use it as background.</p></section>
+<section class="card" id="sample" style="margin-top:20px"><h2>Readable brands get remembered.</h2><p>This is body text on your chosen background.</p></section>
+<section class="card" style="margin-top:20px"><h2 id="ratio"></h2><div id="checks"></div></section></div>
+</main>
+<footer><span>Free and open source, by Brillar Design.</span><span>Runs entirely in your browser.</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);let colors=[];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function hsl(h){const [r,g,b]=rgb(h),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let H=0;if(d)H=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return [H*60,d?d/(1-Math.abs(2*l-1)):0,l]}
+function hex(H,S,L){const a=S*Math.min(L,1-L),f=n=>{const k=(n+H/30)%12;return Math.round(255*(L-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+const lum=h=>{const [r,g,b]=rgb(h).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const contrast=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+function palette(){const [h,s,l]=hsl($('base').value),mode=$('mode').value.split(',').map(Number),mono=mode.every(n=>!n);
+colors=mode.map((o,i)=>{if(i===0)return $('base').value;const L=mono?[0,.18,.36,.68,.86][i]:i>2?(i===3?.88:.2):l;return hex((h+o+360)%360,s,L)});
+$('swatches').replaceChildren(...colors.map(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.style.background=c;b.style.color=contrast(c,'#000000')>contrast(c,'#ffffff')?'#000':'#fff';b.onclick=e=>{$(e.shiftKey?'bg':'fg').value=c;check()};return b}))}
+function check(){const f=$('fg').value,b=$('bg').value,r=contrast(f,b);$('sample').style.color=f;$('sample').style.background=b;$('ratio').textContent='Contrast '+(Math.floor(r*100)/100).toFixed(2)+' : 1';
+$('checks').innerHTML=[['AA normal text',4.5],['AA large text',3],['AAA normal text',7],['AAA large text',4.5]].map(([n,m])=>`<p>${n}: <b>${r>=m?'Pass':'Fail'}</b></p>`).join('')}
+$('base').oninput=$('mode').onchange=palette;$('fg').oninput=$('bg').oninput=check;
+$('copy').onclick=async()=>{const t=':root {\n'+colors.map((c,i)=>`  --brand-${i+1}: ${c};`).join('\n')+'\n}';try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied.'}catch{$('msg').textContent=t}};
+palette();check();
+</script>
+</body>
+</html>
