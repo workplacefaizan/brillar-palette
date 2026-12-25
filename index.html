@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Build a brand palette from one colour and check text contrast against WCAG levels.">
 <title>Palette — Brillar Design</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23171717'/><text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='700' fill='%23b8f36b'>B</text></svg>">
 <style>
 :root{--ink:#171717;--muted:#77756f;--paper:#f7f6f2;--card:#fff;--line:#e8e6df;--accent:#b8f36b}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -15,7 +16,7 @@ header{border-bottom:1px solid var(--line);padding-bottom:18px}header b{color:va
 input,select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
 input[type=color]{height:44px;padding:4px}input[type=checkbox]{display:inline;width:auto;margin:0 6px 0 0}
 button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;padding:11px 16px;background:var(--ink);color:var(--accent)}
-.note{font-size:12px;color:var(--muted)}footer{margin-top:30px}
+.note{font-size:12px;color:var(--muted)}footer{margin-top:30px}.cta{margin-top:20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.cta a{background:var(--ink);color:var(--accent);padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:650}button:disabled{opacity:.4;cursor:default}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
 #swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}#swatches button{height:130px}h2{margin:0 0 8px}#msg{white-space:pre-wrap}
 </style>
@@ -31,12 +32,13 @@ button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;p
 <label>Harmony<select id="mode"><option value="0,30,-30,180,0">Complement</option><option value="0,30,60,-30,-60">Analogous</option><option value="0,120,240,120,240">Triadic</option><option value="0,0,0,0,0">Monochrome</option></select></label>
 <label>Text colour<input id="fg" type="color" value="#171717"></label>
 <label>Background colour<input id="bg" type="color" value="#ffffff"></label>
-<button id="copy" type="button">Copy CSS variables</button><p class="note" id="msg" role="status"></p>
+<button id="rand" type="button">Random colour</button> <button id="fix" type="button">Fix contrast</button> <button id="copy" type="button">Copy CSS variables</button> <button id="png" type="button">Download PNG</button><p class="note" id="msg" role="status"></p>
 </div>
 <div><section class="card"><div id="swatches"></div><p class="note">Click a colour to use it as text; Shift-click to use it as background.</p></section>
 <section class="card" id="sample" style="margin-top:20px"><h2>Readable brands get remembered.</h2><p>This is body text on your chosen background.</p></section>
 <section class="card" style="margin-top:20px"><h2 id="ratio"></h2><div id="checks"></div></section></div>
 </main>
+<aside class="card cta"><span><b>Need custom design work?</b> Brillar Design does branding, packaging and social creatives.</span><a href="https://brillardesign.com">Visit brillardesign.com</a></aside>
 <footer><span>Free and open source, by Brillar Design.</span><span>Runs entirely in your browser.</span></footer>
 </div>
 <script>
@@ -53,6 +55,12 @@ function check(){const f=$('fg').value,b=$('bg').value,r=contrast(f,b);$('sample
 $('checks').innerHTML=[['AA normal text',4.5],['AA large text',3],['AAA normal text',7],['AAA large text',4.5]].map(([n,m])=>`<p>${n}: <b>${r>=m?'Pass':'Fail'}</b></p>`).join('')}
 $('base').oninput=$('mode').onchange=palette;$('fg').oninput=$('bg').oninput=check;
 $('copy').onclick=async()=>{const t=':root {\n'+colors.map((c,i)=>`  --brand-${i+1}: ${c};`).join('\n')+'\n}';try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied.'}catch{$('msg').textContent=t}};
+$('rand').onclick=()=>{$('base').value=hex(Math.random()*360,.45+Math.random()*.4,.35+Math.random()*.25);palette()};
+// Move the text colour towards black or white, whichever contrasts more, until AA passes.
+$('fix').onclick=()=>{const f=$('fg').value,b=$('bg').value;if(contrast(f,b)>=4.5){$('msg').textContent='Already passes AA.';return}
+const end=contrast('#000000',b)>contrast('#ffffff',b)?0:1,[h,s,l]=hsl(f);for(let i=1;i<=100;i++){const c=hex(h,s,l+(end-l)*i/100);if(contrast(c,b)>=4.5){$('fg').value=c;break}}check();$('msg').textContent='Text colour adjusted to pass AA.'};
+$('png').onclick=()=>{const c=document.createElement('canvas');c.width=1500;c.height=600;const x=c.getContext('2d');colors.forEach((col,i)=>{x.fillStyle=col;x.fillRect(i*300,0,300,600);x.fillStyle=contrast(col,'#000000')>contrast(col,'#ffffff')?'#000':'#fff';x.font='600 34px sans-serif';x.textAlign='center';x.fillText(col.toUpperCase(),i*300+150,540)});
+c.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='brand-palette.png';a.click();URL.revokeObjectURL(a.href)})};
 palette();check();
 </script>
 </body>

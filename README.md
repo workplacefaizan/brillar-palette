@@ -7,6 +7,8 @@ A free brand colour palette builder with a WCAG contrast checker.
 - Complement, analogous, triadic and monochrome harmonies
 - AA and AAA contrast checks with a live sample
 - Copy the palette as CSS variables
+- Random colour and one-click contrast fix
+- Download the palette as a PNG
 
 ## Run locally
 
